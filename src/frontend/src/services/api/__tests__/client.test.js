@@ -1,3 +1,4 @@
+/** @jest-environment node */
 /**
  * Unit tests for the v1 API client. Focuses on the auth-refresh-on-401
  * flow, idempotency-key emission, and ApiError mapping. We use a custom

@@ -20,8 +20,8 @@
 import { tokenStorage } from '../../utils/tokenStorage.js';
 
 const API_BASE_URL =
-  (typeof process !== 'undefined' && process.env && process.env.REACT_APP_API_URL) ||
-  'http://localhost:3001';
+  process.env.REACT_APP_API_URL ||
+  (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3001');
 
 /* -------------------- in-memory access token -------------------- */
 

@@ -11,7 +11,6 @@ ENV NODE_ENV=production
 ENV NPM_CONFIG_LOGLEVEL=error
 ENV NPM_CONFIG_PROGRESS=false
 ENV GENERATE_SOURCEMAP=false
-ENV INLINE_RUNTIME_CHUNK=false
 
 # Create app directory
 WORKDIR /app
@@ -19,11 +18,12 @@ WORKDIR /app
 # Build context is the REPO ROOT (docker-compose.staging.yml, CI). This used
 # to copy the root package.json / src/ / public/ — i.e. the backend — so the
 # image could not build; there was also no frontend lockfile for `npm ci`.
-COPY src/frontend/package.json src/frontend/package-lock.json src/frontend/.npmrc ./
+COPY src/frontend/package.json src/frontend/package-lock.json ./
 
-# Dev dependencies are needed to build (react-scripts).
+# Dev dependencies are needed for the Vite build.
 RUN npm ci --include=dev --no-audit --no-fund && npm cache clean --force
 
+COPY src/frontend/index.html src/frontend/vite.config.mjs ./
 COPY src/frontend/public/ ./public/
 COPY src/frontend/src/ ./src/
 
@@ -52,9 +52,9 @@ COPY --from=builder /app/build /usr/share/nginx/html
 
 # Create directories for runtime
 # conf.d must be writable by the non-root user for the template step.
-RUN mkdir -p /var/cache/nginx /var/log/nginx /var/run && \
+RUN mkdir -p /var/cache/nginx /var/log/nginx && \
     rm -f /etc/nginx/conf.d/default.conf && \
-    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /var/run /etc/nginx/conf.d
+    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

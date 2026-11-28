@@ -32,7 +32,7 @@ function HealthBadge() {
     let cancelled = false;
     const check = async () => {
       try {
-        const res = await fetch(`${apiBaseUrl}/health`);
+        const res = await fetch(`${apiBaseUrl}/livez`);
         const data = await res.json();
         if (!cancelled) setStatus(data?.status === 'ok' ? 'connected' : 'error');
       } catch {

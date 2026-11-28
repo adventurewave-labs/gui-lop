@@ -24,6 +24,14 @@ server {
         return 200 "healthy\n";
     }
 
+    # The SPA health badge displays the API status.
+    location = /livez {
+        proxy_pass http://backend;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+    }
+
     # API proxy. Connection cleared so upstream keepalive is actually used.
     location /api/ {
         limit_req zone=api burst=20 nodelay;

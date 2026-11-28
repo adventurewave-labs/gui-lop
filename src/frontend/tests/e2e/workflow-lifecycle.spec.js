@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test';
 
 const username = () => `wf-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-const password = 'P@ssword123!';
+const password = 'violet lantern morning river';
 
 async function registerAndLogin(page) {
   const u = username();

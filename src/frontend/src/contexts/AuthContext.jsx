@@ -20,7 +20,6 @@ const AUTH_ACTIONS = {
   LOGIN_FAILURE: 'LOGIN_FAILURE',
   LOGOUT: 'LOGOUT',
   REGISTER_START: 'REGISTER_START',
-  REGISTER_SUCCESS: 'REGISTER_SUCCESS',
   REGISTER_FAILURE: 'REGISTER_FAILURE',
   REFRESH_SUCCESS: 'REFRESH_SUCCESS',
   REFRESH_FAILURE: 'REFRESH_FAILURE',
@@ -42,7 +41,6 @@ const authReducer = (state, action) => {
       };
 
     case AUTH_ACTIONS.LOGIN_SUCCESS:
-    case AUTH_ACTIONS.REGISTER_SUCCESS:
       return {
         ...state,
         user: action.payload.user,
@@ -126,26 +124,25 @@ export const AuthProvider = ({ children }) => {
       try {
         const tokens = tokenStorage.getTokens();
 
-        if (tokens.accessToken) {
-          // Validate access token by fetching current user
-          const response = await authAPI.getCurrentUser();
-
-          if (response.success) {
-            dispatch({
-              type: AUTH_ACTIONS.LOGIN_SUCCESS,
-              payload: { user: response.data },
-            });
-          } else {
-            // Access token invalid, try refresh
-            await refreshAccessToken();
+        if (!tokens.accessToken) {
+          if (!tokens.refreshToken) {
+            dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+            return;
           }
-        } else {
-          dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+          if (!(await refreshAccessToken())) return;
         }
+
+        const response = await authAPI.getCurrentUser();
+        if (!response.success) throw new Error(response.message || 'Session validation failed');
+        dispatch({
+          type: AUTH_ACTIONS.LOGIN_SUCCESS,
+          payload: { user: response.data },
+        });
       } catch (error) {
         console.error('Auth initialization error:', error);
         await tokenStorage.clearTokens();
-        dispatch({ type: AUTH_ACTIONS.SET_LOADING, payload: false });
+        accessTokenStore.clear();
+        dispatch({ type: AUTH_ACTIONS.REFRESH_FAILURE });
       }
     };
 
@@ -261,22 +258,13 @@ export const AuthProvider = ({ children }) => {
 
       const response = await authAPI.register(userData);
 
-      if (response.success) {
-        const { accessToken, refreshToken, user } = response.data;
-
-        // Store tokens
-        tokenStorage.setTokens(accessToken, refreshToken);
-        accessTokenStore.set(accessToken);
-
-        dispatch({
-          type: AUTH_ACTIONS.REGISTER_SUCCESS,
-          payload: { user },
-        });
-
-        return { success: true, user };
-      } else {
+      if (!response.success) {
         throw new Error(response.message || 'Registration failed');
       }
+
+      // Registration creates the user. Sign in through the normal session endpoint.
+      const session = await login({ username: userData.username, password: userData.password });
+      return session.success ? session : { success: true, user: response.data, requiresLogin: true };
     } catch (error) {
       const errorMessage = error.response?.data?.message || error.message || 'Registration failed';
       dispatch({
@@ -285,7 +273,7 @@ export const AuthProvider = ({ children }) => {
       });
       return { success: false, error: errorMessage };
     }
-  }, []);
+  }, [login]);
 
   // Logout function
   const logout = useCallback(async () => {

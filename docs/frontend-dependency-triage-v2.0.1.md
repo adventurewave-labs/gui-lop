@@ -26,3 +26,20 @@ All nine low findings and six of the seven moderate findings trace only to `reac
 ## Disposition
 
 The version bump and Railway **API** staging smoke can proceed. Keep the frontend findings open for a separate toolchain change. Verify the module inventory against the reported paths, remediate the vulnerable build dependencies, and rerun the audit and production frontend build before signing off on frontend distribution. npm suggests replacing `react-scripts` with `0.0.0` for several findings. That change would break the current build and test scripts.
+
+## Remediation
+
+The unmodified legacy lockfile failed a clean production build at the AJV
+peer boundary. A diagnostic build mapped `ajv-keywords` to the AJV 8 copy
+already present in the lockfile. Both the diagnostic CRA build and the
+replacement Vite build listed the same third-party packages in their source
+maps: `js-cookie`, `react`, `react-dom`, `react-router`, and `scheduler`.
+None of the original audit findings appeared in that browser module inventory.
+
+The production build now uses Vite. The frontend lockfile contains neither
+`react-scripts` nor the `fast-uri` and AJV packages from the original audit.
+The frontend production-dependency audit found zero vulnerabilities. The
+all-dependency audit found zero high or critical findings and 18 moderate
+findings on the Jest test dependency graph. Those paths are absent from the
+Vite build graph and the shipped browser bundle. CI audits the frontend's full
+dependency tree and builds and smoke-tests the nginx image.
