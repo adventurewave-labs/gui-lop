@@ -10,7 +10,7 @@
 import { test, expect } from '@playwright/test';
 
 const username = () => `cutover-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-const password = 'P@ssword123!';
+const password = 'violet lantern morning river';
 
 test.describe('auth', () => {
   test('register, logout, login, refresh', async ({ page }) => {
