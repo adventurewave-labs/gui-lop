@@ -18,7 +18,7 @@ export default function Register() {
     try {
       const result = await registerUser({ username, email, password });
       if (result.success) {
-        navigate('/workflows', { replace: true });
+        navigate(result.requiresLogin ? '/login' : '/workflows', { replace: true });
       } else {
         setError(result.error || 'Registration failed');
       }
