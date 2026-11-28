@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Boots two web servers:
  *   - The DDD/v1 backend (in-memory adapters, default templates auto-seeded)
  *     on port 3001, via `node ../../src/backend/bootstrap/index.js`.
- *   - The CRA dev server on port 3000, via `npm start`.
+ *   - The Vite dev server on port 3000, via `npm start`.
  *
  * The legacy global-setup / global-teardown files are kept for backwards
  * compatibility with older smoke runs but are no-ops by default.
@@ -40,7 +40,12 @@ export default defineConfig({
       // resolved relative to this config file → repo root.
       command: 'node src/backend/bootstrap/index.js',
       cwd: '../../',
-      env: { PORT: '3001', LOG_LEVEL: 'warn', NODE_ENV: 'test' },
+      env: {
+        PORT: '3001',
+        LOG_LEVEL: 'warn',
+        NODE_ENV: 'test',
+        JWT_SECRET: 'gui-lop-playwright-test-only-secret',
+      },
       url: 'http://localhost:3001/health',
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

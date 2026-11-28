@@ -20,6 +20,7 @@ test.describe('auth', () => {
     // --- register ---
     await page.goto('/register');
     await expect(page.getByTestId('register-page')).toBeVisible();
+    await expect(page.getByTestId('server-status')).toHaveText('Server: connected');
     await page.getByTestId('register-username').fill(u);
     await page.getByTestId('register-email').fill(email);
     await page.getByTestId('register-password').fill(password);

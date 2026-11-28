@@ -1,3 +1,4 @@
+/** @jest-environment node */
 /**
  * Unit tests for the single-flight token refresh shared by the HTTP client
  * and the WebSocket client. Runs in the node environment with a stubbed

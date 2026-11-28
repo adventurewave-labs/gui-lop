@@ -69,6 +69,48 @@ jobs:
       - name: Frontend service tests (WebSocket client)
         run: npm run test:frontend-services
 
+  frontend:
+    name: frontend build, tests, and audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Audit frontend dependencies including build tools
+        run: npm audit --audit-level=high
+
+      - name: Frontend tests
+        run: npm test -- --runInBand
+
+      - name: Build frontend image
+        working-directory: .
+        run: docker build --file docker/frontend/Dockerfile --tag gui-lop-frontend:ci .
+
+      - name: Smoke test nginx and static assets
+        run: |
+          id=$(docker run --detach --add-host backend:127.0.0.1 --publish 127.0.0.1:3000:3000 gui-lop-frontend:ci)
+          trap 'docker logs "$id"; docker rm -f "$id"' EXIT
+          curl --fail --silent --show-error --retry 12 --retry-connrefused http://127.0.0.1:3000/health
+          html=$(curl --fail --silent --show-error http://127.0.0.1:3000/workflows)
+          asset=$(sed -n 's/.*src="\(\/static\/[^"]*\.js\)".*/\1/p' <<< "$html")
+          test -n "$asset"
+          curl --fail --silent --show-error --head "http://127.0.0.1:3000$asset" | grep -i 'cache-control: .*immutable'
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3000$asset.map")" = 404
+
   bare-env:
     # Backend suite in a bare node:24-slim container: Debian GNU userland,
     # no libpcap, no runner-image conveniences, root umask differs from the
