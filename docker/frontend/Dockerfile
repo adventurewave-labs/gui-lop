@@ -52,9 +52,9 @@ COPY --from=builder /app/build /usr/share/nginx/html
 
 # Create directories for runtime
 # conf.d must be writable by the non-root user for the template step.
-RUN mkdir -p /var/cache/nginx /var/log/nginx /var/run && \
+RUN mkdir -p /var/cache/nginx /var/log/nginx && \
     rm -f /etc/nginx/conf.d/default.conf && \
-    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /var/run /etc/nginx/conf.d
+    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
