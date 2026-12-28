@@ -93,7 +93,7 @@
     "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.0",
     "helmet": "^8.1.0",
-    "ioredis": "^6.1.1",
+    "ioredis": "^6.2.0",
     "jsonwebtoken": "^9.0.2",
     "pg": "^8.23.1",
     "prom-client": "^15.1.3",
